@@ -10,7 +10,7 @@
 | 选曲与搜索 | `loadLibraryCatalog` → `buildUnifiedSongList` → `renderSongLibraryModal`。点击曲目仍会触发隐藏的 `savedSongSelect` 的 `change` 事件 |
 | 导入与分手练习 | `loadMidiBuffer` 按扩展名分派给 `parseStandardMidi`、`parseMusicXml` 或 `parseCompressedMxl`。保留原始 `rawNotes`、`rawPedals`，由 `applyTracksAndAssist` 等生成演奏数据 |
 | 输入与判定 | Web MIDI、电脑键盘、屏幕琴键共用 `onNotePressed` 和 `onNoteReleased`，延音踏板走 `setSustainPedal`。调整判定时也要检查 `gameLoop` 中的超时失误 |
-| 时间与绘制 | `gameLoop` 推进 `songTime`，`jumpToTime` 处理跳转和 A-B 循环。改琴键布局时同时核对 `draw88Keyboard` 和 `getMidiAtCanvasPoint`，防止点击位置与画面错位 |
+| 时间与绘制 | `gameLoop` 推进 `songTime`，`jumpToTime` 处理跳转和 A-B 循环。`draw` 按 `scoreViewSelect` 切换显示，小谱和横向谱共用 `drawStaff`。`getFallingBar`、`draw88Keyboard` 和 `getMidiAtCanvasPoint` 共用 `buildKeyboardLayout` 的键位 |
 | 成绩与分享 | `showResult` 结算并按条件写入历史，`renderResult` 负责重绘。切换语言只重绘，不能重复记分。同步检查 `copyResultText` 和 `downloadResultImage` |
 
 ## 兼容性约束
@@ -37,10 +37,11 @@
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-仓库尚无自动化测试套件。按改动范围选择以下回归检查，涉及删除、覆盖和存储故障时使用临时浏览器配置。
+在浏览器中打开 [MIDI 分手测试](tests/midi-hands.html) 和 [落键测试](tests/falling-notes.html)，检查各项是否通过。按改动范围选择以下回归检查，涉及删除、覆盖和存储故障时使用临时浏览器配置。
 
 - 首次打开显示中文。搜索“巴赫”应有 15 首。选第 2 首，切换中英日文，确认曲名、来源、CC BY-SA 3.0 许可和个人最佳一致。刷新后恢复上次选曲和语言。
 - 试弹示例曲，导入 MIDI 和 MXL。检查单手练习、等待和弦、变速、A-B 循环及踏板。练习不写成绩，挑战完成只写一次。切换成绩页语言后检查历史条数、复制文本和 PNG。
+- 在等待和弦时按下其中一个音，切换横向谱和落键，确认已按的音与得分保留，按齐后继续播放。刷新后应恢复上次选择的显示模式。
 - 检查高低音谱号是否显示为方框。图形渲染依赖系统字体，当前优先使用 Noto Music、Segoe UI Symbol。实体 MIDI 连接和踏板需用真实设备单独验证。
 
 独立仓库为 [jokergaming/scorebeats-piano](https://github.com/jokergaming/scorebeats-piano)。推送 `main` 会自动将仓库根目录发布到 [GitHub Pages](https://jokergaming.github.io/scorebeats-piano/)，根目录文档也可能公开。资源路径使用相对路径，避免丢失 `/scorebeats-piano/` 前缀。分享地址取自 `<link rel="canonical">`。发布后核对对应提交的 Pages 部署结果，并实际访问首页、`midi/catalog.json` 和一首教材曲。

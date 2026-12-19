@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>钢琴落键回归测试</title>
+<pre id="result">正在加载应用…</pre>
+<iframe src="../index.html" title="演奏页面" width="960" height="720"></iframe>
+<script>
+  document.querySelector('iframe').addEventListener('load', function () {
+    const app = this.contentWindow;
+    const result = document.getElementById('result');
+    result.textContent = '';
+    function check(label, ok) {
+      result.textContent += (ok ? '通过 ' : '失败 ') + label + '\n';
+      if (!ok) throw new Error(label);
+    }
+
+    const canvas = app.document.getElementById('gameCanvas');
+    const view = app.document.getElementById('scoreViewSelect');
+    const speed = Number(app.document.getElementById('scrollSlider').value);
+    function hit(x, y) {
+      const rect = canvas.getBoundingClientRect();
+      return app.getMidiAtCanvasPoint(rect.left + rect.width * x / canvas.width,
+                                      rect.top + rect.height * y / canvas.height);
+    }
+
+    // 直接绘制，避免把测试选择写入用户偏好。
+    view.value = 'staff';
+    app.draw(0);
+    const keyboardWidth = canvas.width;
+    const originalHeight = canvas.height;
+    view.value = 'falling';
+    app.draw(0);
+    check('右侧小谱不响应钢琴按键', canvas.width > keyboardWidth && hit(keyboardWidth + 20, canvas.height - 30) === null);
+
+    // 120 BPM 下同时起音的二分、四分、八分和十六分音符。
+    const notes = [60, 61, 62, 63].map((midi, i) => ({
+      midi, time: 0.5, duration: 1 / 2 ** i, isTargetHand: true, isRightHand: true
+    }));
+    function bars(time, events) {
+      return events.map(note => app.getFallingBar(note, time)).filter(Boolean);
+    }
+    const chord = bars(0.5, notes);
+    const line = chord[0].bottom;
+    check('和弦同时触键，音条长度比为 8:4:2:1', chord.length === 4 &&
+      chord.every((b, i) => b.bottom === line && b.height === speed / 2 ** i));
+    check('判定线紧贴键盘', hit(chord[0].x + chord[0].width / 2, line - 1) === null && hit(chord[0].x + chord[0].width / 2, line + 1) === 60);
+    const allKeys = Array.from({ length: 88 }, (_, i) => ({ ...notes[0], midi: 21 + i }));
+    const lanes = bars(0, allKeys);
+    check('缩放后 88 个落点均命中对应黑白键', lanes.length === 88 &&
+      lanes.every((b, i) => hit(b.x + b.width / 2, line + 10) === i + 21));
+    const held = bars(1, notes);
+    check('跳到长音中途只剩半秒，已结束的音条消失', held.length === 1 && held[0].top === line - speed / 2);
+    check('长音尾端到达琴键时消失', bars(1.5, notes).length === 0);
+    view.value = 'staff';
+    app.draw(0);
+    check('切回横向谱后画布与键位恢复', canvas.width === keyboardWidth && canvas.height === originalHeight &&
+      hit(1, canvas.height - 15) === 21 && hit(canvas.width - 1, canvas.height - 15) === 108);
+  });
+</script>
+</html>

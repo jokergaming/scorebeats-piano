@@ -639,6 +639,16 @@
         <div class="tab-pane active">
           <div class="setting-row">
             <div class="setting-info">
+              <h4><label for="scoreViewSelect" data-en="Score View" data-ja="譜面表示">显示模式</label></h4>
+              <p id="scoreViewHint" data-en="Press when a bar reaches the keys. Release when its tail arrives." data-ja="バーが鍵盤に届いたら押し、末端が届いたら離します。">落键时，音条前端到达琴键就按下，尾端到达时松开。</p>
+            </div>
+            <select id="scoreViewSelect" name="scoreView" aria-describedby="scoreViewHint">
+              <option value="staff" data-en="Scrolling Staff" data-ja="横スクロール五線譜">横向五线谱</option>
+              <option value="falling" data-en="Falling Notes + Mini Staff" data-ja="落下ノーツ＋ミニ五線譜">钢琴落键 + 小五线谱</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <div class="setting-info">
               <h4 data-en="Dark Mode Score (Inverted)" data-ja="ダークモード譜面（白黒反転）">深色乐谱</h4>
               <p data-en="Switch to a high-contrast dark theme for night practice" data-ja="夜間練習や音ゲー感を高める高コントラスト暗色テーマに切り替えます">将乐谱切换为高对比度的深色背景，方便夜间练习。</p>
             </div>
@@ -889,8 +899,15 @@
     const PEDAL_LANE_Y = 400;      // 395 → 400 に変更
 
     const PEDAL_LANE_HEIGHT = 28;
-    const KEYBOARD_TOP_Y = 435;
+    const STAFF_HEIGHT = 435;
+    const ROLL_HEIGHT = 585;
     const KEYBOARD_HEIGHT = 105;
+    const KEYBOARD_WIDTH = canvas.width;
+    const KEYBOARD_AREA_HEIGHT = canvas.height - STAFF_HEIGHT;
+    const MINI_STAFF_WIDTH = 520;
+    const MINI_STAFF_SCALE = 0.8;
+    const pianoKeys = buildKeyboardLayout();
+    const keyByMidi = new Map(pianoKeys.map(key => [key.midi, key]));
 
     const PERFECT_WINDOW = 0.09;
     const GOOD_WINDOW = 0.22;
@@ -959,6 +976,7 @@
 
     const modeSelect = document.getElementById('modeSelect');
     const keySigSelect = document.getElementById('keySigSelect');
+    const scoreViewSelect = document.getElementById('scoreViewSelect');
     const clefModeSelect = document.getElementById('clefModeSelect');
     const noteStyleSelect = document.getElementById('noteStyleSelect');
     // 1. 定数宣言
@@ -1069,6 +1087,7 @@
             </section>
             <section>
               <h4 style="color:#c084fc;">4. 音符与琴键提示</h4>
+              <p>在「设置 → 乐谱与显示 → 显示模式」选择<strong>钢琴落键 + 小五线谱</strong>。音条前端到达琴键时按下，尾端到达时松开。同一速度下，二分音符的音条是四分音符的两倍长。右侧小谱同步显示音符和踏板。</p>
               <p>琴键提示会跟随音符配色。练习音阶或哈农时，可勾选<strong>用菱形（◇）标记黑键</strong>，快速辨认黑键。</p>
               <ul style="padding-left:18px;">
                 <li>按左右手区分时，默认用<span style="color:#ff5e7e;">红色表示右手</span>，<span style="color:#38bdf8;">蓝色表示左手</span>，也可自选颜色。</li>
@@ -1113,6 +1132,7 @@
             </div>
             <div>
               <h4 style="color:#c084fc; margin-bottom:4px;">4. Note Coloring & Black Key Shapes (⚙ Settings)</h4>
+              <p>Choose <strong>Falling Notes + Mini Staff</strong> under Settings → Score &amp; Visuals → Score View. Press when the bar reaches the keyboard and release when its tail arrives. At the same tempo, a half note is twice as long as a quarter note. Follow the staff and pedal on the right.</p>
               <p style="color:#cbd5e1; margin-bottom:6px;">Key guide glow automatically matches your chosen note color theme. Enabling <strong>"Black Keys as Diamonds (◇)"</strong> helps distinguish sharps/flats at a glance during scale or Hanon practice.</p>
               <div style="background:#141622; border:1px solid #334155; border-radius:8px; padding:8px 12px; font-size:12px; color:#e2e8f0; display:flex; flex-direction:column; gap:5px;">
                 <div><strong>• Hand Split (Default):</strong> <span style="color:#ff5e7e;">● Right Hand</span> / <span style="color:#38bdf8;">● Left Hand</span> (Customizable)</div>
@@ -1162,6 +1182,7 @@
             </div>
             <div>
               <h4 style="color:#c084fc; margin-bottom:4px;">4. 音符のカラーリング ＆ 黒鍵ひし形表示（⚙ 設定）</h4>
+              <p>「設定 → 譜面・見た目 → 譜面表示」で<strong>落下ノーツ＋ミニ五線譜</strong>を選べます。バーが鍵盤に届いたら押し、末端が届いたら離します。同じテンポでは、2分音符の長さは4分音符の2倍です。右側の五線譜とペダルも連動します。</p>
               <p style="color:#cbd5e1; margin-bottom:6px;">鍵盤のガイド発光色も選んだ配色に自動連動します。<strong>「黒鍵のみひし形(◇)」</strong>をONにすると、ハノンやスケール練習で黒鍵の位置が一瞬で判別できます。</p>
               <div style="background:#141622; border:1px solid #334155; border-radius:8px; padding:8px 12px; font-size:12px; color:#e2e8f0; display:flex; flex-direction:column; gap:5px;">
                 <div><strong>・右手・左手で色分け（標準）：</strong> <span style="color:#ff5e7e;">● 右手</span> / <span style="color:#38bdf8;">● 左手</span>（カスタム変更可）</div>
@@ -1222,6 +1243,7 @@
     function saveAllPreferences(extraObj) {
       const data = {
         mode: modeSelect.value,
+        scoreView: scoreViewSelect.value,
         keySig: keySigSelect.value,
         clefMode: clefModeSelect.value,
         noteStyle: noteStyleSelect.value,
@@ -1271,6 +1293,7 @@
         const p = JSON.parse(raw);
 
         if (p.mode) modeSelect.value = p.mode;
+        scoreViewSelect.value = p.scoreView === 'falling' ? 'falling' : 'staff';
         if (p.keySig !== undefined) keySigSelect.value = String(p.keySig);
         if (p.clefMode) clefModeSelect.value = p.clefMode;
         if (p.noteStyle) noteStyleSelect.value = p.noteStyle;
@@ -1522,7 +1545,7 @@
     });
 
     // 即時再描画
-    [clefModeSelect, noteStyleSelect, noteLengthBarChk, invertScoreChk, noteNameChk, noteNamingModeSelect, barLineChk, forceAllAccidentalsChk, hitFrameStyleSelect, showPressedNotesChk, showPcKeyLabelsChk, blackKeyDiamondChk, noteColorModeSelect].forEach(el => {
+    [scoreViewSelect, clefModeSelect, noteStyleSelect, noteLengthBarChk, invertScoreChk, noteNameChk, noteNamingModeSelect, barLineChk, forceAllAccidentalsChk, hitFrameStyleSelect, showPressedNotesChk, showPcKeyLabelsChk, blackKeyDiamondChk, noteColorModeSelect].forEach(el => {
       if (!el) return;
       el.addEventListener('change', () => {
         saveAllPreferences();
@@ -4557,8 +4580,7 @@
       return `rgba(${r}, ${g}, ${b}, ${alpha})`;
     }
 
-    function drawSingleNoteShape(x, y, isRightHand, style, midi = 60) {
-      const mainColor = getNoteColorForMidi(midi, isRightHand);
+    function drawSingleNoteShape(x, y, style, midi, mainColor) {
       const darkColor = invertScoreChk.checked ? '#0f172a' : '#1e293b';
       const pc = ((midi % 12) + 12) % 12;
       const isBlackKey = [1, 3, 6, 8, 10].includes(pc);
@@ -4639,16 +4661,169 @@
     }
 
     function draw(currentTime) {
-      const W = canvas.width;
-      const H = canvas.height;
+      const falling = scoreViewSelect.value === 'falling';
+      const width = KEYBOARD_WIDTH + (falling ? MINI_STAFF_WIDTH : 0);
+      const height = (falling ? ROLL_HEIGHT : STAFF_HEIGHT) + KEYBOARD_AREA_HEIGHT;
+      if (canvas.width !== width) canvas.width = width;
+      if (canvas.height !== height) canvas.height = height;
+
+      // 按时间排序，只收集可见音符，包括起点已离开画面但尚未结束的长音。
+      const staffWidth = falling ? MINI_STAFF_WIDTH / MINI_STAFF_SCALE : KEYBOARD_WIDTH;
+      const start = currentTime - (HIT_LINE_X - 45) / pixelsPerSecond;
+      const preview = falling ? ROLL_HEIGHT : staffWidth + 30 - HIT_LINE_X;
+      const end = currentTime + preview / pixelsPerSecond;
+      const notes = [];
+      for (const note of parsedNotes) {
+        if (note.time > end) break;
+        if (note.time + note.duration >= start) notes.push(note);
+      }
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = invertScoreChk.checked ? '#12121a' : '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      if (falling) {
+        drawFallingNotes(currentTime, notes);
+        drawMiniStaff(currentTime, notes, staffWidth);
+      } else {
+        drawStaff(currentTime, notes, staffWidth);
+      }
+      draw88Keyboard(currentTime, notes);
+      drawPlayMessages(currentTime);
+    }
+
+    function drawRollGrid(currentTime, dark) {
+      ctx.fillStyle = dark ? '#101522' : '#f3f6fb';
+      ctx.fillRect(0, 0, KEYBOARD_WIDTH, ROLL_HEIGHT);
+      for (const key of pianoKeys) {
+        if (key.black) {
+          ctx.fillStyle = dark ? '#ffffff09' : '#3341550a';
+          ctx.fillRect(key.x, 0, key.width, ROLL_HEIGHT);
+        } else if (key.midi % 12 === 0) {
+          ctx.fillStyle = dark ? '#ffffff30' : '#33415535';
+          ctx.fillRect(key.x, 0, 1, ROLL_HEIGHT);
+        }
+      }
+
+      const beat = 60 / baseBpm;
+      if (barLineChk.checked && beat * beatsPerMeasure > 0.2) {
+        const lastBeat = (currentTime + ROLL_HEIGHT / pixelsPerSecond) / beat;
+        for (let i = Math.max(0, Math.ceil(currentTime / beat)); i <= lastBeat; i++) {
+          const y = ROLL_HEIGHT - (i * beat - currentTime) * pixelsPerSecond;
+          const downbeat = i % beatsPerMeasure === 0;
+          ctx.fillStyle = dark ? (downbeat ? '#475569' : '#283347') : (downbeat ? '#a5b4ca' : '#d5dce6');
+          ctx.fillRect(0, y, KEYBOARD_WIDTH, downbeat ? 2 : 1);
+          if (downbeat) {
+            ctx.font = 'bold 13px sans-serif';
+            ctx.fillStyle = dark ? '#94a3b8' : '#475569';
+            ctx.fillText(String(i / beatsPerMeasure + 1), 8, y - 5);
+          }
+        }
+      }
+
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(0, ROLL_HEIGHT - 3, KEYBOARD_WIDTH, 3);
+    }
+
+    function getFallingBar(note, currentTime) {
+      const key = keyByMidi.get(note.midi);
+      if (!key) return null;
+      const bottom = ROLL_HEIGHT - (note.time - currentTime) * pixelsPerSecond;
+      const height = note.duration * pixelsPerSecond;
+      const top = bottom - height;
+      if (bottom <= 0 || top >= ROLL_HEIGHT) return null;
+
+      // 相邻黑白键的中心只相隔半个白键，窄条让半音和弦也能分辨。
+      const width = key.width * (key.black ? 0.64 : 0.52);
+      const x = key.x + (key.width - width) / 2;
+      return { x, top, width, height, bottom };
+    }
+
+    function drawFallingNotes(currentTime, notes) {
+      const dark = invertScoreChk.checked;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, KEYBOARD_WIDTH, ROLL_HEIGHT);
+      ctx.clip();
+      drawRollGrid(currentTime, dark);
+
+      for (const note of notes) {
+        const bar = getFallingBar(note, currentTime);
+        if (!bar) continue;
+        const { x, top, width, height, bottom } = bar;
+        const color = getNoteColorForMidi(note.midi, note.isRightHand, note.time);
+        ctx.globalAlpha = note.isTargetHand ? 1 : 0.3;
+        ctx.beginPath();
+        ctx.roundRect(x, top, width, height, 3);
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.strokeStyle = dark ? '#ffffff80' : '#0f172a66';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff52';
+        ctx.fillRect(x + 2, top + 2, 1.5, Math.max(0, height - 4));
+
+        if (bottom >= ROLL_HEIGHT) {
+          ctx.shadowBlur = 12;
+          ctx.shadowColor = color;
+          ctx.fillStyle = color;
+          ctx.fillRect(x - 2, ROLL_HEIGHT - 5, width + 4, 5);
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(x, ROLL_HEIGHT - 3, width, 2);
+        }
+      }
+      ctx.restore();
+    }
+
+    function drawMiniStaff(currentTime, notes, staffWidth) {
+      const scale = MINI_STAFF_SCALE;
+      const dark = invertScoreChk.checked;
+      ctx.save();
+      ctx.translate(KEYBOARD_WIDTH, 0);
+      ctx.beginPath();
+      ctx.rect(0, 0, MINI_STAFF_WIDTH, canvas.height);
+      ctx.clip();
+      ctx.fillStyle = dark ? '#e2e8f0' : '#334155';
+      ctx.font = 'bold 19px sans-serif';
+      ctx.fillText(tr('同步五线谱', 'Live Staff', '五線譜'), 22, 34);
+      if (noteColorModeSelect.value === 'hand') {
+        const { lh, rh } = getActiveNoteColors();
+        ctx.font = 'bold 15px sans-serif';
+        ctx.fillStyle = lh;
+        ctx.fillText('● ' + tr('左手', 'Left', '左手'), MINI_STAFF_WIDTH - 160, 32);
+        ctx.fillStyle = rh;
+        ctx.fillText('● ' + tr('右手', 'Right', '右手'), MINI_STAFF_WIDTH - 84, 32);
+      }
+
+      ctx.save();
+      ctx.translate(0, (ROLL_HEIGHT - STAFF_HEIGHT * scale) / 2 + 20);
+      ctx.scale(scale, scale);
+      drawStaff(currentTime, notes, staffWidth);
+      ctx.restore();
+
+      ctx.translate(0, ROLL_HEIGHT);
+      ctx.fillStyle = dark ? '#1e2433' : '#f1f5f9';
+      ctx.fillRect(0, 0, MINI_STAFF_WIDTH, KEYBOARD_HEIGHT);
+      ctx.fillStyle = dark ? '#cbd5e1' : '#475569';
+      ctx.font = 'bold 15px sans-serif';
+      const values = [tr('二分音符', 'Half', '2分音符'), tr('四分音符', 'Quarter', '4分音符'),
+                      tr('八分音符', 'Eighth', '8分音符'), tr('十六分音符', 'Sixteenth', '16分音符')];
+      values.forEach((label, i) => {
+        const x = 20 + i * MINI_STAFF_WIDTH / values.length;
+        const height = 64 / 2 ** i;
+        ctx.beginPath();
+        ctx.roundRect(x, 84 - height, 10, height, 3);
+        ctx.fill();
+        ctx.fillText(label, x + 18, 82);
+      });
+      ctx.restore();
+    }
+
+    function drawStaff(currentTime, notes, W) {
       const invert = invertScoreChk.checked;
       const noteStyle = noteStyleSelect.value;
       const clefMode = clefModeSelect.value;
       const hitStyle = hitFrameStyleSelect.value;
-
-      ctx.clearRect(0, 0, W, H);
-      ctx.fillStyle = invert ? '#12121a' : '#ffffff';
-      ctx.fillRect(0, 0, W, H);
 
       const lineColor = invert ? '#3f4654' : '#94a3b8';
       const clefColor = invert ? '#e2e8f0' : '#334155';
@@ -4808,9 +4983,9 @@
         ctx.restore();
       }
 
-      // 1. 判定線（キャンバス一番上 Y=0 から、鍵盤のすぐ上 KEYBOARD_TOP_Y まで貫通）
+      // 判定线覆盖谱表和踏板区。
       const lineTopY = 0;
-      const lineBotY = KEYBOARD_TOP_Y;
+      const lineBotY = STAFF_HEIGHT;
 
       ctx.strokeStyle = 'rgba(239, 68, 68, 0.55)';
       ctx.lineWidth = 2;
@@ -4912,36 +5087,30 @@
       const showLenBar = noteLengthBarChk.checked;
       const showNoteName = noteNameChk.checked;
 
-        parsedNotes.forEach(n => {
-          const x = HIT_LINE_X + (n.time - currentTime) * pixelsPerSecond;
-          const noteEndX = x + n.duration * pixelsPerSecond;
-          if (noteEndX < 45 || x > W + 30) return;
-
-          const { isRightHand } = n;
-          const pos = getNotePosition(n);
-          const y = pos.y;
+      notes.forEach(n => {
+        const x = HIT_LINE_X + (n.time - currentTime) * pixelsPerSecond;
+        if (x > W + 30) return;
+        const noteColor = getNoteColorForMidi(n.midi, n.isRightHand, n.time);
+        const pos = getNotePosition(n);
+        const y = pos.y;
 
         ctx.globalAlpha = !n.isTargetHand ? 0.22 : (n.judged ? 0.35 : 1.0);
 
-          // ① 長さバーの色
-          if (showLenBar && n.duration > 0.08) {
-            const barW = Math.max(4, n.duration * pixelsPerSecond);
-            const drawStartX = Math.max(45, x);
-            const drawBarW = (x + barW) - drawStartX;
-            if (drawBarW > 0) {
-              const noteColor = getNoteColorForMidi(n.midi, isRightHand);
-              ctx.fillStyle = hexToRgba(noteColor, 0.28);
-              ctx.fillRect(drawStartX, y - 4, drawBarW, 8);
-            }
+        if (showLenBar && n.duration > 0.08) {
+          const drawStartX = Math.max(45, x);
+          const drawBarW = x + n.duration * pixelsPerSecond - drawStartX;
+          if (drawBarW > 0) {
+            ctx.fillStyle = hexToRgba(noteColor, 0.28);
+            ctx.fillRect(drawStartX, y - 4, drawBarW, 8);
           }
+        }
 
         if (x >= 45) {
-        // 正しい楽譜ルールに基づく加線描画（五線の内側やB4・D4などには引かない）
-        ctx.strokeStyle = lineColor;
-        ctx.lineWidth = 1.2;
-        const drawLedger = (ly) => {
-          ctx.beginPath(); ctx.moveTo(x - 13, ly); ctx.lineTo(x + 13, ly); ctx.stroke();
-        };
+          ctx.strokeStyle = lineColor;
+          ctx.lineWidth = 1.2;
+          const drawLedger = (ly) => {
+            ctx.beginPath(); ctx.moveTo(x - 13, ly); ctx.lineTo(x + 13, ly); ctx.stroke();
+          };
 
           if (pos.staff === 'treble' || pos.staff === 'treble_single') {
             const tTop = (pos.staff === 'treble_single') ? SINGLE_STAFF_TOP_Y : TREBLE_TOP_Y;
@@ -4967,8 +5136,7 @@
             }
           }
 
-          // ② 音符本体
-          drawSingleNoteShape(x, y, isRightHand, noteStyle, n.midi);
+          drawSingleNoteShape(x, y, noteStyle, n.midi, noteColor);
 
           if (pos.accidental) {
             ctx.save();
@@ -5041,7 +5209,19 @@
         ctx.restore();
         return true;
       });
+    }
 
+    function drawPlayMessages(currentTime) {
+      const W = KEYBOARD_WIDTH;
+      const firstNote = parsedNotes[0];
+      if (scoreViewSelect.value === 'falling' && firstNote && currentTime < firstNote.time) {
+        ctx.save();
+        ctx.fillStyle = invertScoreChk.checked ? '#cbd5e1' : '#475569';
+        ctx.font = 'bold 38px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(Math.ceil((firstNote.time - currentTime) / playbackRate), 48, 64);
+        ctx.restore();
+      }
       if (comboCutin) {
         comboCutin.life -= 0.022;
         if (comboCutin.life <= 0) {
@@ -5062,25 +5242,6 @@
         }
       }
 
-      // 最初の音符が来るまでのカウントダウン表示（3, 2, 1）
-      // if (isPlaying && !isPaused && parsedNotes.length > 0) {
-        // const firstT = parsedNotes[0].time;
-        // const remainRealSec = (firstT - currentTime) / (playbackRate || 1.0);
-        // if (remainRealSec > 0.15 && remainRealSec <= 2.7) {
-          // const countNum = Math.ceil(remainRealSec / 0.85);
-          // if (countNum >= 1 && countNum <= 3) {
-            // ctx.save();
-            // ctx.fillStyle = invert ? 'rgba(255, 190, 11, 0.9)' : 'rgba(239, 68, 68, 0.85)';
-            // ctx.font = 'bold 42px sans-serif';
-            // ctx.textAlign = 'center';
-            // ctx.fillText(String(countNum), HIT_LINE_X + 75, 175);
-            // ctx.font = 'bold 12px sans-serif';
-            // ctx.fillStyle = invert ? '#94a3b8' : '#64748b';
-            // ctx.fillText('READY', HIT_LINE_X + 75, 195);
-            // ctx.restore();
-          // }
-        // }
-      // }
       if (isWaitingForKey) {
         ctx.save();
         ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
@@ -5091,56 +5252,33 @@
         ctx.fillText(tr('请按下亮起的琴键继续演奏', 'Waiting: Press the highlighted key(s)', '待機中：光っている鍵盤を押してください'), W / 2, 148);
         ctx.restore();
       }
-
-      draw88Keyboard(currentTime);
     }
 
-    // タブレット（マルチタッチ）＆マウスで88鍵盤を直接演奏する処理
+    // 白键先画，黑键后画。命中测试反向查找，落键也使用同一个键位中心。
+    function buildKeyboardLayout() {
+      const whites = [];
+      const blacks = [];
+      const whiteWidth = KEYBOARD_WIDTH / 52;
+      for (let midi = 21; midi <= 108; midi++) {
+        const black = [1, 3, 6, 8, 10].includes(midi % 12);
+        const width = black ? whiteWidth * 0.62 : whiteWidth;
+        const height = black ? KEYBOARD_HEIGHT * 0.60 : KEYBOARD_HEIGHT;
+        const x = whites.length * whiteWidth - (black ? width / 2 : 0);
+        (black ? blacks : whites).push({ midi, black, x, width, height });
+      }
+      return whites.concat(blacks);
+    }
+
     function getMidiAtCanvasPoint(clientX, clientY) {
       const rect = canvas.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return null;
 
       const x = (clientX - rect.left) * (canvas.width / rect.width);
-      const y = (clientY - rect.top) * (canvas.height / rect.height);
+      const y = (clientY - rect.top) * (canvas.height / rect.height) - (canvas.height - KEYBOARD_AREA_HEIGHT);
+      if (y < 0 || y > KEYBOARD_HEIGHT || x < 0 || x >= KEYBOARD_WIDTH) return null;
 
-      const kbTop = KEYBOARD_TOP_Y;
-      const kbH = KEYBOARD_HEIGHT;
-      if (y < kbTop || y > kbTop + kbH || x < 0 || x > canvas.width) return null;
-
-      const startMidi = 21;
-      const endMidi = 108;
-      const blackPitchClasses = new Set([1, 3, 6, 8, 10]);
-      const isBlack = (m) => blackPitchClasses.has(((m % 12) + 12) % 12);
-
-      const whiteMidis = [];
-      for (let m = startMidi; m <= endMidi; m++) {
-        if (!isBlack(m)) whiteMidis.push(m);
-      }
-
-      const whiteW = canvas.width / whiteMidis.length;
-      const blackW = whiteW * 0.62;
-      const blackH = kbH * 0.60;
-
-      // 1. 先に手前にある黒鍵の当たり判定をチェック
-      if (y <= kbTop + blackH) {
-        for (let i = 0; i < whiteMidis.length; i++) {
-          const wm = whiteMidis[i];
-          const bm = wm + 1;
-          if (bm <= endMidi && isBlack(bm)) {
-            const bx = (i + 1) * whiteW - blackW / 2;
-            if (x >= bx && x <= bx + blackW) {
-              return bm;
-            }
-          }
-        }
-      }
-
-      // 2. 白鍵の当たり判定
-      const whiteIdx = Math.floor(x / whiteW);
-      if (whiteIdx >= 0 && whiteIdx < whiteMidis.length) {
-        return whiteMidis[whiteIdx];
-      }
-      return null;
+      const key = pianoKeys.findLast(k => y <= k.height && x >= k.x && x < k.x + k.width);
+      return key?.midi ?? null;
     }
 
     const activeTouchIdToMidi = new Map();
@@ -5220,122 +5358,54 @@
       }
     });
 
-    function draw88Keyboard(currentTime) {
-      const W = canvas.width;
-      const kbTop = KEYBOARD_TOP_Y;
-      const kbH = KEYBOARD_HEIGHT;
-      const startMidi = 21;
-      const endMidi = 108;
-
-      const blackPitchClasses = new Set(new Array(1, 3, 6, 8, 10));
-      const isBlack = (m) => blackPitchClasses.has(((m % 12) + 12) % 12);
-      const whiteMidis = new Array();
-      for (let m = startMidi; m <= endMidi; m++) {
-        if (!isBlack(m)) whiteMidis.push(m);
-      }
-
-      const whiteW = W / whiteMidis.length;
-      const blackW = whiteW * 0.62;
-      const blackH = kbH * 0.60;
-
-      const guideGlowOn = keyGuideGlowChk.checked;
+    function draw88Keyboard(currentTime, notes) {
+      const kbTop = canvas.height - KEYBOARD_AREA_HEIGHT;
+      const falling = scoreViewSelect.value === 'falling';
       const upcomingSet = new Map();
-      if (guideGlowOn) {
-        parsedNotes.forEach(n => {
-          if (n.judged || !n.isTargetHand) return;
+      if (keyGuideGlowChk.checked) {
+        for (const n of notes) {
+          if (!n.isTargetHand || upcomingSet.has(n.midi)) continue;
           const dt = n.time - currentTime;
-          if (dt <= guideLeadSec && dt >= -0.08) {
-            const prev = upcomingSet.get(n.midi);
-            if (prev === undefined || dt < prev.dt) {
-              upcomingSet.set(n.midi, { dt, isRightHand: n.isRightHand });
-            }
+          const holding = falling && !isWaitingForKey && dt <= 0 && dt + n.duration > 0;
+          if (holding || (!n.judged && dt <= guideLeadSec && dt >= -0.08)) {
+            upcomingSet.set(n.midi, n);
           }
-        });
+        }
       }
 
       const showPcLabels = !isExternalMidiConnected && (!showPcKeyLabelsChk || showPcKeyLabelsChk.checked);
       const offsetSemitones = pcOctaveShift * 12;
 
-      const whiteXMap = new Map();
-      whiteMidis.forEach((m, idx) => {
-        const x = idx * whiteW;
-        whiteXMap.set(m, x);
-
-        const isPressed = pressedKeys.has(m);
-        const isSustained = sustainedKeys.has(m);
-        const guideInfo = upcomingSet.get(m);
-        const isGuide = guideInfo !== undefined;
-
-        let fill = '#ffffff';
-        if (isPressed) fill = '#ff9f1c';
-        else if (isSustained) fill = '#99f6e4';
-        else if (isGuide) {
-          const gColor = getNoteColorForMidi(m, guideInfo.isRightHand);
-          fill = guideInfo.dt <= 0.08 ? gColor : hexToRgba(gColor, 0.35);
+      for (const { midi, black, x, width, height } of pianoKeys) {
+        const isPressed = pressedKeys.has(midi);
+        const guide = upcomingSet.get(midi);
+        let fill = black ? '#1e293b' : '#ffffff';
+        if (isPressed) fill = black ? '#f97316' : '#ff9f1c';
+        else if (sustainedKeys.has(midi)) fill = black ? '#14b8a6' : '#99f6e4';
+        else if (guide) {
+          const color = getNoteColorForMidi(midi, guide.isRightHand, guide.time);
+          fill = guide.time - currentTime <= 0.08 ? color : hexToRgba(color, black ? 0.55 : 0.35);
         }
 
         ctx.fillStyle = fill;
-        ctx.fillRect(x, kbTop, whiteW, kbH);
-
-        ctx.strokeStyle = '#1e293b';
+        ctx.fillRect(x, kbTop, width, height);
+        ctx.strokeStyle = black ? '#0f172a' : '#1e293b';
         ctx.lineWidth = 1;
-        ctx.strokeRect(x, kbTop, whiteW, kbH);
+        ctx.strokeRect(x, kbTop, width, height);
 
-        if (m === 60) {
+        if (midi === MIDDLE_C) {
           ctx.fillStyle = '#ef4444';
           ctx.font = 'bold 9px sans-serif';
-          ctx.fillText('C4', x + 2, kbTop + kbH - (showPcLabels ? 18 : 6));
+          ctx.fillText('C4', x + 2, kbTop + height - (showPcLabels ? 18 : 6));
         }
 
-        if (showPcLabels) {
-          const label = midiToKeyLabelBase[m - offsetSemitones];
-          if (label) {
-            ctx.fillStyle = isPressed ? '#ffffff' : '#475569';
-            ctx.font = 'bold 10px sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText(label, x + whiteW / 2, kbTop + kbH - 5);
-            ctx.textAlign = 'left';
-          }
-        }
-      });
-
-      for (let m = startMidi; m <= endMidi; m++) {
-        if (!isBlack(m)) continue;
-        let prevWhite = m - 1;
-        while (prevWhite >= startMidi && isBlack(prevWhite)) prevWhite--;
-        const wx = whiteXMap.get(prevWhite);
-        if (wx === undefined) continue;
-
-        const bx = wx + whiteW - blackW / 2;
-        const isPressed = pressedKeys.has(m);
-        const isSustained = sustainedKeys.has(m);
-       const guideInfo = upcomingSet.get(m);
-        const isGuide = guideInfo !== undefined;
-
-        let fill = '#1e293b';
-        if (isPressed) fill = '#f97316';
-        else if (isSustained) fill = '#14b8a6';
-        else if (isGuide) {
-          const gColor = getNoteColorForMidi(m, guideInfo.isRightHand);
-          fill = guideInfo.dt <= 0.08 ? gColor : hexToRgba(gColor, 0.55);
-        }
-
-        ctx.fillStyle = fill;
-        ctx.fillRect(bx, kbTop, blackW, blackH);
-        ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(bx, kbTop, blackW, blackH);
-
-        if (showPcLabels) {
-          const label = midiToKeyLabelBase[m - offsetSemitones];
-          if (label) {
-            ctx.fillStyle = isPressed || isGuide ? '#0f172a' : '#e2e8f0';
-            ctx.font = 'bold 9px sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText(label, bx + blackW / 2, kbTop + blackH - 6);
-            ctx.textAlign = 'left';
-          }
-        }
+        const label = showPcLabels && midiToKeyLabelBase[midi - offsetSemitones];
+        if (!label) continue;
+        ctx.fillStyle = black ? (isPressed || guide ? '#0f172a' : '#e2e8f0') : (isPressed ? '#ffffff' : '#475569');
+        ctx.font = black ? 'bold 9px sans-serif' : 'bold 10px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(label, x + width / 2, kbTop + height - (black ? 6 : 5));
+        ctx.textAlign = 'left';
       }
     }
 
