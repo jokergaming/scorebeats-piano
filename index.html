@@ -882,6 +882,7 @@
     const ctx = canvas.getContext('2d');
 
     const HIT_LINE_X = 220;
+    const MIDDLE_C = 60;
     const TREBLE_TOP_Y = 95;       // 65 → 95 に変更（高音域の余白を大幅拡大）
     const BASS_TOP_Y = 240;        // 225 → 240 に変更
     const LINE_SPACING = 13;
@@ -938,7 +939,7 @@
     let lastWeakRange = null;
 
     let stats = { perfect: 0, good: 0, miss: 0, combo: 0, maxCombo: 0, soul: 0 };
-    let pressedKeys = new Set();
+    const pressedKeys = new Map(); // MIDI 音高 → 匹配的谱面音符，自由弹奏时只记录音高
     let sustainedKeys = new Set();
     let isPedalDown = false;
     let judgeEffects = new Array();
@@ -1668,7 +1669,7 @@
       const tr = trackSettings.find(t => t.id === n.track);
       if (tr && tr.hand === 'right') return true;
       if (tr && tr.hand === 'left') return false;
-      return n.midi >= 60; // 'auto'（1トラックMIDI等）のときは従来通りC4基準
+      return n.midi >= MIDDLE_C;
     }
 
     function applyTracksAndAssist() {
@@ -1739,6 +1740,7 @@
         return {
           ...n,
           id: idx,
+          isRightHand: isRight,
           isTargetHand: isTargetHand,
           judged: !isTargetHand, // 判定対象外（または反対の手）は判定スキップ
           guidedPlayed: false
@@ -2104,9 +2106,36 @@
       };
     }
 
+    function inferMidiHands(tracks) {
+      for (const track of tracks) {
+        const name = track.name.replace(/_/g, ' ');
+        const right = /\b(right(?:hand)?|r\.?\s?h|upper)\b|右手/i.test(name);
+        const left = /\b(left(?:hand)?|l\.?\s?h|lower)\b|左手/i.test(name);
+        if (right !== left) track.hand = right ? 'right' : 'left';
+      }
+
+      // 双轨通常各代表一只手，即使整体移调也保留两轨的相对高低。
+      if (tracks.length === 2) {
+        const [a, b] = tracks;
+        if (a.hand === 'auto' && b.hand === 'auto') {
+          if (a.avgMidi === b.avgMidi) return;
+          a.hand = a.avgMidi > b.avgMidi ? 'right' : 'left';
+        }
+        if (a.hand === 'auto') a.hand = b.hand === 'right' ? 'left' : 'right';
+        if (b.hand === 'auto') b.hand = a.hand === 'right' ? 'left' : 'right';
+      } else if (tracks.length > 2) {
+        // 多声部或分乐章的 MIDI 可能有多条右手轨，分别判断未标手别的声部。
+        for (const track of tracks) {
+          if (track.hand === 'auto') track.hand = track.avgMidi >= MIDDLE_C ? 'right' : 'left';
+        }
+      }
+    }
+
     function parseStandardMidi(arrayBuffer) {
       const data = new Uint8Array(arrayBuffer);
       const view = new DataView(arrayBuffer);
+      const nameDecoder = new TextDecoder();
+      const legacyNameDecoder = new TextDecoder('windows-1252');
       let pos = 0;
 
       function readStr(len) {
@@ -2179,9 +2208,11 @@
               const metaType = data[pos++];
               const metaLen = readVarLen();
               if (metaType === 0x03 && metaLen > 0) {
-                let nameStr = '';
-                for (let k = 0; k < metaLen; k++) nameStr += String.fromCharCode(data[pos + k] || 32);
-                trackName = nameStr.trim() || trackName;
+                // MIDI 轨名没有统一的编码标记，旧版西文文件常直接使用单字节字符。
+                const bytes = data.subarray(pos, pos + metaLen);
+                const utf8 = nameDecoder.decode(bytes);
+                const name = utf8.includes('\uFFFD') ? legacyNameDecoder.decode(bytes) : utf8;
+                trackName = name.replace(/\0/g, ' ').trim() || trackName;
               } else if (metaType === 0x51 && metaLen === 3) {
                 const uspb = (data[pos] << 16) | (data[pos + 1] << 8) | data[pos + 2];
                 tempoEvents.push({ tick: tick, usPerBeat: uspb });
@@ -2247,6 +2278,7 @@
         const activeMap = new Map();
         let pedalStartTick = null;
         let noteCountInTrack = 0;
+        let pitchSum = 0;
 
         tr.events.forEach(ev => {
           if (ev.type === 0x90 && ev.d2 > 0) {
@@ -2266,6 +2298,7 @@
                 track: tr.id
               });
               noteCountInTrack++;
+              pitchSum += ev.d1;
             }
           } else if (ev.type === 0xb0 && ev.d1 === 64) {
             if (ev.d2 >= 64 && pedalStartTick === null) {
@@ -2282,27 +2315,18 @@
         });
 
         if (noteCountInTrack > 0) {
-          const trackNotes = notesOut.filter(n => n.track === tr.id);
-          const avgMidi = trackNotes.reduce((sum, n) => sum + n.midi, 0) / trackNotes.length;
           tracksMeta.push({
             id: tr.id,
             name: tr.name,
             playTarget: true,
             guideSound: true,
-            avgMidi: avgMidi,
+            avgMidi: pitchSum / noteCountInTrack,
             hand: 'auto'
           });
         }
       });
 
-      // 音符トラックが2つ以上ある場合は、平均音高が高いトラックを右手、低いトラックを左手に自動割り当て
-      if (tracksMeta.length >= 2) {
-        const sortedByPitch = [...tracksMeta].sort((a, b) => b.avgMidi - a.avgMidi);
-        const highestTrackId = sortedByPitch[0].id;
-        tracksMeta.forEach(tr => {
-          tr.hand = (tr.id === highestTrackId) ? 'right' : 'left';
-        });
-      }
+      inferMidiHands(tracksMeta);
 
       notesOut.sort((a, b) => a.time - b.time);
       pedalsOut.sort((a, b) => a.startTime - b.startTime);
@@ -3384,7 +3408,7 @@
       isPedalDown = down;
       if (down) {
         pedalInd.classList.add('on');
-        pressedKeys.forEach(m => sustainedKeys.add(m));
+        for (const midi of pressedKeys.keys()) sustainedKeys.add(midi);
         if (isPlaying && !isPaused && pedalJudgeChk.checked) {
           const adj = songTime - judgeOffsetSec;
           const targetP = parsedPedals.find(p => !p.onJudged && Math.abs(p.startTime - adj) <= PEDAL_GOOD_WINDOW);
@@ -3460,7 +3484,7 @@
     function onNotePressed(midi) {
       if (handlePianoKeyShortcut(midi)) return;
 
-      pressedKeys.add(midi);
+      pressedKeys.set(midi, { midi });
       if (isPedalDown) sustainedKeys.add(midi);
 
       if (myKeySoundChk.checked) {
@@ -3491,7 +3515,8 @@
       bestNote.judged = true;
       const diffMs = (songTime - bestNote.time) * 1000; // マイナス=早い(FAST), プラス=遅い(LATE)
       hitTimingDiffsMs.push(diffMs);
-        const pos = getNotePosition(midi);
+        pressedKeys.set(midi, bestNote);
+        const pos = getNotePosition(bestNote);
         const totalNotes = Math.max(1, parsedNotes.length);
         const soulGain = 115 / totalNotes;
 
@@ -3522,6 +3547,7 @@
     }
 
     function resetGame() {
+      for (const midi of pressedKeys.keys()) pressedKeys.set(midi, { midi });
       const welcomeEl = document.getElementById('welcomeOverlay');
       if (welcomeEl) welcomeEl.style.display = (rawNotes.length === 0) ? 'block' : 'none';
       isPlaying = false;
@@ -3769,7 +3795,7 @@
             stats.combo = 0;
             missTimestamps.push(n.time);
             updateSoulGauge(-2.2);
-            const pos = getNotePosition(n.midi);
+            const pos = getNotePosition(n);
             addJudgeEffect(tr('失误', 'MISS', '不可'), '#ff595e', HIT_LINE_X, pos.y);
             updateStatsUI();
           }
@@ -4417,7 +4443,7 @@
       return `${names[pc]}${oct}`;
     }
 
-    function getNotePosition(midi, noteTime = songTime, forceRightHand = null) {
+    function getNotePosition({ midi, time: noteTime = songTime, isRightHand = midi >= MIDDLE_C }) {
       const clefMode = clefModeSelect.value;
       const keySig = getActiveKeySigAt(noteTime);
       const isFlatKey = keySig < 0;
@@ -4466,8 +4492,7 @@
       if (clefMode === 'bass') {
         return { y: SINGLE_STAFF_TOP_Y - LINE_SPACING - stepFromC4 * halfStep, staff: 'bass_single', stepFromC4, accidental };
       }
-      const useTreble = (forceRightHand !== null) ? forceRightHand : (midi >= 60);
-      if (useTreble) {
+      if (isRightHand) {
         return { y: TREBLE_TOP_Y + 5 * LINE_SPACING - stepFromC4 * halfStep, staff: 'treble', stepFromC4, accidental };
       } else {
         return { y: BASS_TOP_Y - LINE_SPACING - stepFromC4 * halfStep, staff: 'bass', stepFromC4, accidental };
@@ -4892,8 +4917,8 @@
           const noteEndX = x + n.duration * pixelsPerSecond;
           if (noteEndX < 45 || x > W + 30) return;
 
-          const isRightHand = isNoteRightHand(n);
-          const pos = getNotePosition(n.midi, n.time, isRightHand);
+          const { isRightHand } = n;
+          const pos = getNotePosition(n);
           const y = pos.y;
 
         ctx.globalAlpha = !n.isTargetHand ? 0.22 : (n.judged ? 0.35 : 1.0);
@@ -4967,8 +4992,8 @@
       });
 
       if (showPressedNotesChk.checked && pressedKeys.size > 0) {
-        pressedKeys.forEach(midi => {
-          const pos = getNotePosition(midi);
+        pressedKeys.forEach((note, midi) => {
+          const pos = getNotePosition(note);
           const y = pos.y;
           ctx.save();
           ctx.strokeStyle = '#10b981';
@@ -5222,7 +5247,7 @@
           if (dt <= guideLeadSec && dt >= -0.08) {
             const prev = upcomingSet.get(n.midi);
             if (prev === undefined || dt < prev.dt) {
-              upcomingSet.set(n.midi, { dt, isRightHand: isNoteRightHand(n) });
+              upcomingSet.set(n.midi, { dt, isRightHand: n.isRightHand });
             }
           }
         });

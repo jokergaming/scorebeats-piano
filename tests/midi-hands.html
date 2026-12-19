@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>MIDI 分手回归测试</title>
+<pre id="result">正在加载应用…</pre>
+<iframe hidden src="../index.html"></iframe>
+<script>
+  // 每轨只写一个音符，直接通过应用的 MIDI 解析入口检查分手结果。
+  function midiFile(tracks) {
+    const bytes = [77, 84, 104, 100, 0, 0, 0, 6, 0, 1, 0, tracks.length, 1, 224];
+    for (const [name, pitch] of tracks) {
+      const text = new TextEncoder().encode(name);
+      const body = [0, 0xff, 3, text.length, ...text];
+      if (pitch != null) body.push(0, 0x90, pitch, 90, 120, 0x80, pitch, 0);
+      body.push(0, 0xff, 0x2f, 0);
+      bytes.push(77, 84, 114, 107, 0, 0, 0, body.length, ...body);
+    }
+    return Uint8Array.from(bytes).buffer;
+  }
+
+  document.querySelector('iframe').addEventListener('load', function () {
+    const app = this.contentWindow;
+    const result = document.getElementById('result');
+    result.textContent = '';
+    function check(label, tracks, expected) {
+      const parsed = app.parseStandardMidi(midiFile(tracks));
+      const actual = parsed.tracks.map(track => track.hand).join(' ');
+      if (actual !== expected) {
+        result.textContent += '失败 ' + label + '，预期 ' + expected + '，得到 ' + actual;
+        throw new Error(result.textContent);
+      }
+      result.textContent += '通过 ' + label + '\n';
+    }
+
+    check('前奏曲和赋格', [
+      ['Tempo'], ['Piano right', 64], ['Piano left', 52],
+      ['Fuga 1', 74], ['Fuga 2', 68], ['Fuga 3', 59], ['Fuga 4', 52]
+    ], 'right left right right left left');
+    check('交叉声部以手别为准', [
+      ['Piano_R.H.', 50], ['LH', 72], ['右手', 48], ['左手', 76]
+    ], 'right left right left');
+    check('多轨顺序与名称边界', [
+      ['Bright Piano', 44], ['Voice 2', 70], ['Voice 1', 77]
+    ], 'left right right');
+    check('双轨整体移调', [['Piano', 65], ['Piano', 76]], 'left right');
+    check('双轨仅标出一只手', [['Piano', 73], ['Right Hand', 55]], 'left right');
+    check('双轨明确标出同一只手', [['Right', 50], ['RH', 55]], 'right right');
+    check('单轨混合双手', [['Piano', 70]], 'auto');
+    check('双轨等音高', [['A', 55], ['B', 55]], 'auto auto');
+  });
+</script>
+</html>
