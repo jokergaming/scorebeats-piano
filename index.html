@@ -6,6 +6,8 @@
   <meta property="og:title" content="ScoreBeats Piano - 五线谱钢琴练习与节奏游戏">
   <meta property="og:description" content="跟着滚动的五线谱弹钢琴。可导入 MIDI 和 MusicXML，支持电钢琴与电脑键盘。">
   <meta property="og:type" content="website">
+  <meta property="og:url" content="https://jokergaming.github.io/scorebeats-piano/">
+  <link rel="canonical" href="https://jokergaming.github.io/scorebeats-piano/">
   <meta name="description" content="免费的在线钢琴练习与节奏游戏。用电钢琴或电脑键盘跟谱演奏，支持分手练习、变速和 A-B 循环。">
   <script type="application/ld+json">
   {
@@ -893,7 +895,7 @@
     const GOOD_WINDOW = 0.22;
     const PEDAL_GOOD_WINDOW = 0.22;
 
-    const PROJECT_URL = 'https://github.com/jokergaming/scorebeats-piano';
+    const PROJECT_URL = document.querySelector('link[rel="canonical"]').href;
     const PREFS_STORAGE_KEY = 'taiko_piano_all_prefs_v1';
     const HISTORY_STORAGE_KEY = 'taiko_piano_song_history_v1';
     const DB_NAME = 'TaikoPianoMIDI_DB';
