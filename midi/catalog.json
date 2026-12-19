@@ -1,0 +1,139 @@
+{
+  "categories": [
+    {
+      "id": "hanon",
+      "name_zh": "📚 哈农钢琴练指法（第 1–20 首）",
+      "name_ja": "📚 ハノン (第1〜20番)",
+      "name_en": "📚 Hanon (Exercises 1–20)",
+      "prefix": "hanon/hanon_",
+      "pad": 2,
+      "count": 20,
+      "item_zh": "哈农 第 {n} 首",
+      "item_ja": "ハノン 第{n}番",
+      "item_en": "Hanon No.{n}",
+      "credit_zh": "来源： Mutopia Project (ID: Mutopia-2015/07/23-2037 / https://mutopiaproject.org) / 许可： CC BY-SA 4.0",
+      "credit_ja": "出典: Mutopia Project (ID: Mutopia-2015/07/23-2037 / https://mutopiaproject.org) / ライセンス: CC BY-SA 4.0",
+      "credit_en": "Source: Mutopia Project (ID: Mutopia-2015/07/23-2037 / https://mutopiaproject.org) / License: CC BY-SA 4.0"
+    },
+    {
+      "id": "bayer",
+      "name_zh": "📚 拜厄钢琴基本教程（第 1–20 首）",
+      "name_ja": "📚 バイエル (第1～20番)",
+      "name_en": "📚 Beyer (Exercises 1–20)",
+      "prefix": "bayer/bayer_",
+      "pad": 3,
+      "count": 20,
+      "item_zh": "拜厄 第 {n} 首",
+      "item_ja": "バイエル 第{n}番",
+      "item_en": "Beyer No.{n}",
+      "credit_zh": "乐谱数据由原项目制作（作品属公有领域）",
+      "credit_ja": "データ制作: オリジナル制作 (楽曲: Public Domain)",
+      "credit_en": "Data created by: Original (Composition: Public Domain)"
+    },
+    {
+      "id": "burgmuller",
+      "name_zh": "📚 布格缪勒钢琴练习曲（作品 100，第 1–20 首）",
+      "name_ja": "📚 ブルグミュラー (第1〜20番)",
+      "name_en": "📚 Burgmüller (Op.100 No.1–20)",
+      "credit_zh": "来源： Mutopia Project (https://mutopiaproject.org) / 许可： 公有领域",
+      "credit_ja": "出典: Mutopia Project (https://mutopiaproject.org) / ライセンス: Public Domain",
+      "credit_en": "Source: Mutopia Project (https://mutopiaproject.org) / License: Public Domain",
+      "items": [
+        { "file": "burgmuller/burg_01.mid", "zh": "1. 坦诉", "ja": "1. 素直な心", "en": "1. La Candeur (Sincerity)" },
+        { "file": "burgmuller/burg_02.mid", "zh": "2. 阿拉伯风格曲", "ja": "2. アラベスク", "en": "2. L'Arabesque" },
+        { "file": "burgmuller/burg_03.mid", "zh": "3. 牧歌", "ja": "3. 牧歌", "en": "3. La Pastorale" },
+        { "file": "burgmuller/burg_04.mid", "zh": "4. 儿童联欢会", "ja": "4. 子供の集会", "en": "4. La Petite Réunion" },
+        { "file": "burgmuller/burg_05.mid", "zh": "5. 天真烂漫", "ja": "5. 無邪気", "en": "5. Innocence" },
+        { "file": "burgmuller/burg_06.mid", "zh": "6. 前进", "ja": "6. 進歩", "en": "6. Progrès" },
+        { "file": "burgmuller/burg_07.mid", "zh": "7. 清澈的小溪", "ja": "7. 清い流れ", "en": "7. Le Courant Limpide" },
+        { "file": "burgmuller/burg_08.mid", "zh": "8. 娇柔", "ja": "8. 優美", "en": "8. La Gracieuse" },
+        { "file": "burgmuller/burg_09.mid", "zh": "9. 狩猎", "ja": "9. 狩猟", "en": "9. La Chasse" },
+        { "file": "burgmuller/burg_10.mid", "zh": "10. 娇嫩的花", "ja": "10. 優しい花", "en": "10. Tendre Fleur" },
+        { "file": "burgmuller/burg_11.mid", "zh": "11. 鹡鸰", "ja": "11. せきれい", "en": "11. La Bergeronnette" },
+        { "file": "burgmuller/burg_12.mid", "zh": "12. 再见", "ja": "12. 別れ", "en": "12. L'Adieu" },
+        { "file": "burgmuller/burg_13.mid", "zh": "13. 安慰", "ja": "13. 慰め", "en": "13. Consolation" },
+        { "file": "burgmuller/burg_14.mid", "zh": "14. 斯提利亚舞曲", "ja": "14. スティリアの女", "en": "14. La Styrienne" },
+        { "file": "burgmuller/burg_15.mid", "zh": "15. 叙事曲", "ja": "15. バラード", "en": "15. Ballade" },
+        { "file": "burgmuller/burg_16.mid", "zh": "16. 轻柔的叹息", "ja": "16. 小さな嘆き", "en": "16. Douce Plainte" },
+        { "file": "burgmuller/burg_17.mid", "zh": "17. 饶舌", "ja": "17. おしゃべり", "en": "17. Babillarde" },
+        {
+          "file": "burgmuller/burg_18.mid",
+          "zh": "18. 忧虑",
+          "ja": "18. 心配",
+          "en": "18. Inquiétude",
+          "credit_zh": "乐谱数据由原项目制作（作品属公有领域）",
+          "credit_ja": "データ制作: オリジナル制作 (楽曲: Public Domain)",
+          "credit_en": "Data created by: Original (Composition: Public Domain)"
+        },
+        {
+          "file": "burgmuller/burg_19.mid",
+          "zh": "19. 圣母颂",
+          "ja": "19. アヴェ・マリア",
+          "en": "19. Ave Maria",
+          "credit_zh": "乐谱数据由原项目制作（作品属公有领域）",
+          "credit_ja": "データ制作: オリジナル制作 (楽曲: Public Domain)",
+          "credit_en": "Data created by: Original (Composition: Public Domain)"
+        },
+        { "file": "burgmuller/burg_20.mid", "zh": "20. 塔兰泰拉舞曲", "ja": "20. タランテラ", "en": "20. Tarentelle" }
+      ]
+    },
+    {
+      "id": "bach",
+      "name_zh": "📚 巴赫二部创意曲（BWV 772–786）",
+      "name_ja": "📚 バッハ インヴェンション (全15曲)",
+      "name_en": "📚 J.S. Bach: 15 Two-Part Inventions (BWV 772–786)",
+      "credit_zh": "来源： Mutopia Project (https://mutopiaproject.org) / 许可： 公有领域",
+      "credit_ja": "出典: Mutopia Project (https://mutopiaproject.org) / ライセンス: Public Domain",
+      "credit_en": "Source: Mutopia Project (https://mutopiaproject.org) / License: Public Domain",
+      "items": [
+        { "file": "bach/bach_inv_01.mid", "zh": "二部创意曲 第 1 首 · C大调（BWV 772）", "ja": "インヴェンション 第1番 ハ長調 (BWV 772)", "en": "Invention No.1 in C Major (BWV 772)" },
+        {
+          "file": "bach/bach_inv_02.mid",
+          "zh": "二部创意曲 第 2 首 · C小调（BWV 773）",
+          "ja": "インヴェンション 第2番 ハ短調 (BWV 773)",
+          "en": "Invention No.2 in C Minor (BWV 773)",
+          "credit_zh": "来源： Mutopia Project (ID: Mutopia-2008/06/15-40 / https://mutopiaproject.org) / 许可： CC BY-SA 3.0",
+          "credit_ja": "出典: Mutopia Project (ID: Mutopia-2008/06/15-40 / https://mutopiaproject.org) / ライセンス: CC BY-SA 3.0",
+          "credit_en": "Source: Mutopia Project (ID: Mutopia-2008/06/15-40 / https://mutopiaproject.org) / License: CC BY-SA 3.0"
+        },
+        { "file": "bach/bach_inv_03.mid", "zh": "二部创意曲 第 3 首 · D大调（BWV 774）", "ja": "インヴェンション 第3番 ニ長調 (BWV 774)", "en": "Invention No.3 in D Major (BWV 774)" },
+        { "file": "bach/bach_inv_04.mid", "zh": "二部创意曲 第 4 首 · D小调（BWV 775）", "ja": "インヴェンション 第4番 ニ短調 (BWV 775)", "en": "Invention No.4 in D Minor (BWV 775)" },
+        { "file": "bach/bach_inv_05.mid", "zh": "二部创意曲 第 5 首 · 降E大调（BWV 776）", "ja": "インヴェンション 第5番 変ホ長調 (BWV 776)", "en": "Invention No.5 in E-flat Major (BWV 776)" },
+        { "file": "bach/bach_inv_06.mid", "zh": "二部创意曲 第 6 首 · E大调（BWV 777）", "ja": "インヴェンション 第6番 ホ長調 (BWV 777)", "en": "Invention No.6 in E Major (BWV 777)" },
+        {
+          "file": "bach/bach_inv_07.mid",
+          "zh": "二部创意曲 第 7 首 · E小调（BWV 778）",
+          "ja": "インヴェンション 第7番 ホ短調 (BWV 778)",
+          "en": "Invention No.7 in E Minor (BWV 778)",
+          "credit_zh": "来源： Mutopia Project (ID: Mutopia-2008/06/15-159 / https://mutopiaproject.org) / 许可： CC BY-SA 3.0",
+          "credit_ja": "出典: Mutopia Project (ID: Mutopia-2008/06/15-159 / https://mutopiaproject.org) / ライセンス: CC BY-SA 3.0",
+          "credit_en": "Source: Mutopia Project (ID: Mutopia-2008/06/15-159 / https://mutopiaproject.org) / License: CC BY-SA 3.0"
+        },
+        { "file": "bach/bach_inv_08.mid", "zh": "二部创意曲 第 8 首 · F大调（BWV 779）", "ja": "インヴェンション 第8番 ヘ長調 (BWV 779)", "en": "Invention No.8 in F Major (BWV 779)" },
+        { "file": "bach/bach_inv_09.mid", "zh": "二部创意曲 第 9 首 · F小调（BWV 780）", "ja": "インヴェンション 第9番 ヘ短調 (BWV 780)", "en": "Invention No.9 in F Minor (BWV 780)" },
+        {
+          "file": "bach/bach_inv_10.mid",
+          "zh": "二部创意曲 第 10 首 · G大调（BWV 781）",
+          "ja": "インヴェンション 第10番 ト長調 (BWV 781)",
+          "en": "Invention No.10 in G Major (BWV 781)",
+          "credit_zh": "来源： Mutopia Project (ID: Mutopia-2008/06/15-171 / https://mutopiaproject.org) / 许可： CC BY-SA 3.0",
+          "credit_ja": "出典: Mutopia Project (ID: Mutopia-2008/06/15-171 / https://mutopiaproject.org) / ライセンス: CC BY-SA 3.0",
+          "credit_en": "Source: Mutopia Project (ID: Mutopia-2008/06/15-171 / https://mutopiaproject.org) / License: CC BY-SA 3.0"
+        },
+        { "file": "bach/bach_inv_11.mid", "zh": "二部创意曲 第 11 首 · G小调（BWV 782）", "ja": "インヴェンション 第11番 ト短調 (BWV 782)", "en": "Invention No.11 in G Minor (BWV 782)" },
+        { "file": "bach/bach_inv_12.mid", "zh": "二部创意曲 第 12 首 · A大调（BWV 783）", "ja": "インヴェンション 第12番 イ長調 (BWV 783)", "en": "Invention No.12 in A Major (BWV 783)" },
+        {
+          "file": "bach/bach_inv_13.mid",
+          "zh": "二部创意曲 第 13 首 · A小调（BWV 784）",
+          "ja": "インヴェンション 第13番 イ短調 (BWV 784)",
+          "en": "Invention No.13 in A Minor (BWV 784)",
+          "credit_zh": "来源： Mutopia Project (ID: Mutopia-2008/06/15-174 / https://mutopiaproject.org) / 许可： CC BY-SA 3.0",
+          "credit_ja": "出典: Mutopia Project (ID: Mutopia-2008/06/15-174 / https://mutopiaproject.org) / ライセンス: CC BY-SA 3.0",
+          "credit_en": "Source: Mutopia Project (ID: Mutopia-2008/06/15-174 / https://mutopiaproject.org) / License: CC BY-SA 3.0"
+        },
+        { "file": "bach/bach_inv_14.mid", "zh": "二部创意曲 第 14 首 · 降B大调（BWV 785）", "ja": "インヴェンション 第14番 変ロ長調 (BWV 785)", "en": "Invention No.14 in B-flat Major (BWV 785)" },
+        { "file": "bach/bach_inv_15.mid", "zh": "二部创意曲 第 15 首 · B小调（BWV 786）", "ja": "インヴェンション 第15番 ロ短調 (BWV 786)", "en": "Invention No.15 in B Minor (BWV 786)" }
+      ]
+    }
+  ]
+}
